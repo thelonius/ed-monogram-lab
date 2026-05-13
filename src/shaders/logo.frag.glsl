@@ -124,16 +124,19 @@ float sdGlyphK(vec2 p) {
   return min(stem, min(up, dn));
 }
 
-// Y — V on top + stem going down from center.
+// Y — V on top + stem going down from junction.
 float sdGlyphY(vec2 p) {
   float halfH = u_height * 0.5;
   float halfW = u_armLen * 0.5;
   float w = u_weight * 0.5;
   float c = u_chamfer;
-  vec2 cnr = vec2(0.0, -halfH * 0.15);
+  float junctionY = halfH * 0.1;
+  vec2 cnr = vec2(0.0, junctionY);
   float lU = sdSegment(p, vec2(-halfW, halfH), cnr) - w * u_diagThick;
   float rU = sdSegment(p, vec2( halfW, halfH), cnr) - w * u_diagThick;
-  float stem = sdChamferBox(p - vec2(0.0, -halfH * 0.55), vec2(w, halfH * 0.45), c);
+  float stemHalfH = (junctionY + halfH) * 0.5;
+  float stemCy    = (junctionY - halfH) * 0.5;
+  float stem = sdChamferBox(p - vec2(0.0, stemCy), vec2(w, stemHalfH), c);
   return min(min(lU, rU), stem);
 }
 
@@ -152,26 +155,33 @@ float sdGlyphS(vec2 p) {
 }
 
 // U — two vertical sticks + bottom half-annulus.
+// Sticks chamfer only their top corners so the bottom blends into the curve.
 float sdGlyphU(vec2 p) {
   float halfH = u_height * 0.5;
   float halfW = u_armLen * 0.5;
   float w = u_weight * 0.5;
   float c = u_chamfer;
 
-  float R  = halfW;            // outer radius of bottom curve
-  float ri = halfW - 2.0 * w;  // inner radius
-  float cy = -halfH + R;       // curve center y
+  float R  = halfW;
+  float ri = max(halfW - 2.0 * w, 0.01);
+  float cy = -halfH + R;
 
-  // half-annulus, lower half only
+  // half-annulus, lower half
   vec2 rp = p - vec2(0.0, cy);
   float ring = max(length(rp) - R, ri - length(rp));
   ring = max(ring, rp.y);
 
-  // vertical sticks from cy up to halfH
-  float stickHalfH = (halfH - cy) * 0.5;
-  float stickCy    = (halfH + cy) * 0.5;
-  float left  = sdChamferBox(p - vec2(-halfW + w, stickCy), vec2(w, stickHalfH), c);
-  float right = sdChamferBox(p - vec2( halfW - w, stickCy), vec2(w, stickHalfH), c);
+  // Sticks: extend slightly into the curve area for clean overlap
+  float overlap = w * 0.5;
+  float stickTop    = halfH;
+  float stickBottom = cy - overlap;
+  float stickHalfH  = (stickTop - stickBottom) * 0.5;
+  float stickCy     = (stickTop + stickBottom) * 0.5;
+
+  float left  = sdChamferBoxSide(p - vec2(-halfW + w, stickCy),
+                                 vec2(w, stickHalfH), c, 0.0, 1.0);
+  float right = sdChamferBoxSide(p - vec2( halfW - w, stickCy),
+                                 vec2(w, stickHalfH), c, 0.0, 1.0);
 
   return min(ring, min(left, right));
 }
@@ -183,17 +193,25 @@ float sdGlyphD(vec2 p) {
   float w = u_weight * 0.5;
   float c = u_chamfer;
 
-  // outer: right side rounded (radius = halfH), left corners chamfered
-  float outer = sdRoundedBox(p, vec2(halfW, halfH), vec4(halfH, halfH, 0.0, 0.0));
+  // outer: right side rounded (radius capped), left corners chamfered
+  float rOuter = min(halfW, halfH);
+  float outer = sdRoundedBox(p, vec2(halfW, halfH),
+                             vec4(rOuter, rOuter, 0.0, 0.0));
   vec2 q = vec2(max(-p.x, 0.0), abs(p.y));
   float diag = (q.x + q.y - (halfW + halfH) + c) * 0.7071067;
   outer = max(outer, diag);
 
-  // inner: same shape shrunk by w on all sides
-  float ihW = halfW - w;
-  float ihH = halfH - w;
-  float inner = sdRoundedBox(p - vec2(w * 0.0, 0.0), vec2(ihW - w, ihH),
-                             vec4(ihH, ihH, 0.0, 0.0));
+  // inner cavity: shrunk by `w` from every outer wall except the left stem,
+  // which carves out `2w` (so cavity sits right of the stem).
+  float xMin = -halfW + 2.0 * w;
+  float xMax =  halfW - w;
+  float innerCx = (xMin + xMax) * 0.5;
+  float innerHW = (xMax - xMin) * 0.5;
+  float innerHH = halfH - w;
+  float rInner  = min(innerHW, innerHH);
+  float inner   = sdRoundedBox(p - vec2(innerCx, 0.0),
+                               vec2(innerHW, innerHH),
+                               vec4(rInner, rInner, 0.0, 0.0));
   return max(outer, -inner);
 }
 

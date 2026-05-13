@@ -20,7 +20,7 @@ window.addEventListener('resize', fitCanvas);
 
 const regl = createRegl({
   canvas,
-  attributes: { antialias: false, preserveDrawingBuffer: false },
+  attributes: { antialias: false, preserveDrawingBuffer: true },
 });
 
 const params: Params = { ...defaults };
@@ -28,6 +28,7 @@ const params: Params = { ...defaults };
 const draw = regl({
   vert: vertSrc,
   frag: fragSrc,
+  depth: { enable: false },
   attributes: {
     a_pos: [-1, -1, 3, -1, -1, 3],
   },
@@ -67,6 +68,9 @@ fGlyph.addBinding(params, 'aa',        { min: 0.3,  max: 3.0,  step: 0.1 });
 const fFx = pane.addFolder({ title: 'effects' });
 fFx.addBinding(params, 'chromAberr', { min: 0.0, max: 0.04, step: 0.0005 });
 fFx.addBinding(params, 'warp',       { min: 0.0, max: 0.08, step: 0.001 });
+
+// expose for screenshot/E2E tooling
+(window as unknown as { __ml: unknown }).__ml = { params, GLYPHS };
 
 // ---------- loop ----------
 regl.frame(() => {
