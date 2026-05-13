@@ -8,6 +8,9 @@ export type GlyphName = typeof GLYPHS[number];
 export const MODES = ['single', 'monogram'] as const;
 export type Mode = typeof MODES[number];
 
+export const ANIMS = ['off', 'breath', 'rumble', 'pulse'] as const;
+export type Anim = typeof ANIMS[number];
+
 export interface Params {
   mode: Mode;
   glyph: GlyphName;
@@ -33,6 +36,10 @@ export interface Params {
   // effects
   chromAberr: number;
   warp: number;
+
+  // animation
+  anim: Anim;
+  animSpeed: number;
 }
 
 export const defaults: Params = {
@@ -56,6 +63,9 @@ export const defaults: Params = {
 
   chromAberr: 0.0,
   warp: 0.0,
+
+  anim: 'off',
+  animSpeed: 1.0,
 };
 
 export function glyphIndex(name: GlyphName): number {

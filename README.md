@@ -46,15 +46,16 @@ npm run dev
 
 ## Что сейчас работает
 
-Этюд 01: параметрический глиф **E** (stem + 3 arm, фасочные углы), два FX в виде ползунков — хроматическая аберрация и волновое искажение. Это намеренно минимум, чтобы pipeline `glyph param → uniform → SDF → screen` был виден насквозь.
+- **10 параметрических глифов** в одном fragment-шейдере: E, D, U, B, N, I, T, S, K, Y. Каждый — функция `float sdGlyphX(vec2 p, GP gp)`, принимающая `GP` (struct из weight/chamfer/armLen/height/midShrink/diagThick). Глифы построены из общих SDF-примитивов: `sdChamferBox`, `sdRoundedBox`, `sdSegment`.
+- **Композиция монограммы** (`u_mode = monogram`): 9 периферийных букв на 3×3-решётке (D-U-B / N-I-T / S-K-Y) + большие центральные E и D, наложенные сверху. Параметрами `periphScale`, `centerScale`, `gridStep`, `centerSep` регулируется относительный размер и геометрия.
+- **Hollow-режим** (`abs(d) - r`): на ≈0.012 даёт двойной контур близко к оригиналу `.ai`.
+- **4 встроенные анимации** (`anim` switch): `off`, `breath` (медленный цикл hollow), `rumble` (warp + chromatic aberration jitter), `pulse` (дыхание толщины штриха). Архитектура: `userParams` — что в UI; `liveParams` — что рендерится, считается каждый кадр как `userParams + animator(t)`.
 
 ## План
 
-- [ ] Глифы D, U, B, N, I, T, S, K, Y
-- [ ] Композиция знака целиком (одна функция `sdMonogram(p, t)`)
-- [ ] Hollow-режим (двойной контур) как в оригинале
-- [ ] Stencil-разрывы как параметр
-- [ ] Effect-плагины: pixel mosaic, slice glitch, gradient flow, particle emit
-- [ ] Параллакс между слоями (периметр / центральные)
+- [ ] Stencil-разрывы как параметр (как в оригинале — где буквы интересно режут друг друга)
+- [ ] Effect-плагины как модули (вытащить chromAberr/warp + добавить pixel mosaic, slice glitch, gradient flow, particle emit)
+- [ ] Параллакс между слоями (периметр / центральные двигаются независимо от курсора)
+- [ ] Морфинг между глифами через `mix(sdA, sdB, t)`
 - [ ] Аудио-реактив (FFT → params)
 - [ ] Offline-рендер в видео через ffmpeg + headless canvas
