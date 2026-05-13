@@ -3,7 +3,7 @@ import { Pane } from 'tweakpane';
 
 import vertSrc from './shaders/quad.vert.glsl?raw';
 import fragSrc from './shaders/logo.frag.glsl?raw';
-import { defaults, type Params } from './core/params';
+import { defaults, GLYPHS, glyphIndex, type Params } from './core/params';
 
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 
@@ -40,8 +40,10 @@ const draw = regl({
     u_armLen: () => params.armLen,
     u_height: () => params.height,
     u_midShrink: () => params.midShrink,
+    u_diagThick: () => params.diagThick,
     u_hollow: () => params.hollow,
     u_aa: () => params.aa,
+    u_glyph: () => glyphIndex(params.glyph),
     u_chromAberr: () => params.chromAberr,
     u_warp: () => params.warp,
   },
@@ -49,12 +51,16 @@ const draw = regl({
 
 // ---------- tweakpane ----------
 const pane = new Pane({ container: document.getElementById('tp')! });
-const fGlyph = pane.addFolder({ title: 'glyph: E' });
+pane.addBinding(params, 'glyph', {
+  options: Object.fromEntries(GLYPHS.map((g) => [g, g])),
+});
+const fGlyph = pane.addFolder({ title: 'glyph params' });
 fGlyph.addBinding(params, 'weight',    { min: 0.05, max: 0.6,  step: 0.005 });
 fGlyph.addBinding(params, 'chamfer',   { min: 0.0,  max: 0.15, step: 0.002 });
 fGlyph.addBinding(params, 'armLen',    { min: 0.2,  max: 1.4,  step: 0.01 });
 fGlyph.addBinding(params, 'height',    { min: 0.4,  max: 1.6,  step: 0.01 });
 fGlyph.addBinding(params, 'midShrink', { min: 0.0,  max: 0.5,  step: 0.01 });
+fGlyph.addBinding(params, 'diagThick', { min: 0.4,  max: 1.6,  step: 0.05 });
 fGlyph.addBinding(params, 'hollow',    { min: 0.0,  max: 0.05, step: 0.001 });
 fGlyph.addBinding(params, 'aa',        { min: 0.3,  max: 3.0,  step: 0.1 });
 
